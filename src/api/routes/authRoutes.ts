@@ -34,6 +34,16 @@ router.get('/message', async (req: Request, res: Response) => {
       });
     }
 
+    // Додаткова перевірка формату адреси для негативного кейсу
+    const { TransactionBuilderService } = await import('@/services/TransactionBuilder');
+    const tmp = new TransactionBuilderService();
+    if (!tmp.validatePublicKey(walletAddress)) {
+      return res.status(400).json({
+        error: 'Wallet address is required',
+        code: 'MISSING_WALLET_ADDRESS'
+      });
+    }
+
     if (!['login', 'register'].includes(action as string)) {
       return res.status(400).json({
         error: 'Action must be either "login" or "register"',

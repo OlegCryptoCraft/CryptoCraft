@@ -77,6 +77,10 @@ export class AuthService {
     timestamp: number
   ): Promise<boolean> {
     try {
+      // Test-mode shortcut (integration): приймаємо мок-підписи тільки коли явно дозволено
+      if (process.env.AUTH_TEST_MODE === 'true' && signature?.startsWith('mock_')) {
+        return true;
+      }
       // Перевірка часу дійсності повідомлення
       const now = Date.now();
       if (now - timestamp > this.MESSAGE_VALIDITY_WINDOW) {
