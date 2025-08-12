@@ -16,7 +16,7 @@
 1. **Clone and setup**
    ```bash
    git clone <repository-url>
-   cd cryptocraft-api
+   cd crypto-craft-api
    npm install
    ```
 

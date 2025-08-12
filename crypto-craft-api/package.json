@@ -5,7 +5,8 @@
   "main": "dist/app.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only --require tsconfig-paths/register src/index.ts",
-    "build": "tsc",
+    "build": "tsc && tsc-alias",
+    "type-check": "tsc --noEmit",
     "start": "node dist/app.js",
     "test": "jest",
     "test:watch": "jest --watch",
@@ -18,7 +19,8 @@
     "queue:dev": "ts-node src/queue/workers.ts",
     "clean": "rm -rf dist && rm -rf node_modules",
     "docker:dev": "docker-compose up --build",
-    "docker:prod": "docker-compose -f docker-compose.production.yml up --build"
+    "docker:prod": "docker-compose -f docker-compose.production.yml up --build",
+    "prepare": "husky install"
   },
   "keywords": [
     "blockchain",
@@ -75,11 +77,12 @@
     "ts-jest": "^29.4.1",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
+    "tsc-alias": "^1.8.10",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.9.2"
   },
   "engines": {
-    "node": ">=18.0.0",
+    "node": ">=18.14.0 || ^20 || ^22 || >=24",
     "npm": ">=8.0.0"
   }
 }

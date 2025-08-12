@@ -37,5 +37,27 @@ Status: Context refreshed; ready to proceed from the airdrop unsigned transactio
 ## Tooling update
 - Simplified `Makefile` до базових команд: `install`, `dev`, `dev-logs`, `dev-stop`, `dev-restart`, `test`, `build`, `lint`, `type-check`, `db-migrate`, `db-seed`, `clean`.
 
+## Repo restructure — API moved under `crypto-craft-api/`
+
+- All server files were relocated into `CryptoCraft/crypto-craft-api` to free root for the upcoming frontend app.
+- TypeScript path aliases preserved in `tsconfig.json` (`@/*`).
+- Production runtime now resolves aliases via build-time rewrite using `tsc-alias`.
+- Changes applied:
+  - Added `tsc-alias` and updated build script to `tsc && tsc-alias`.
+  - Extended Jest `moduleNameMapper` for `@/database`, `@/middleware`, `@/api`.
+  - Fixed README path (`cd crypto-craft-api`).
+- Verified dev flow: `npm run dev` uses `ts-node-dev` with `tsconfig-paths/register`.
+- Next: add frontend repo at `CryptoCraft/frontend/` (or similar) and wire proxy if needed.
+
+## Build status (post-move)
+
+- Current Node: v23.11.0 (from CLI). Jest 30 requires ^18.14, ^20, ^22, or >=24. v23 is not supported.
+- `npm ci` blocked by EBADENGINE. Action required before build/tests:
+  - Switch Node to 24.x (recommended) or 22.x/20.x.
+  - Re-run: `npm i` → `npm run build` → `npm test`.
+
 ## Frontend guides
 - Додано `docs/frontend_client/` з інструкціями для React: налаштування клієнта, auth-flow, token-flow, airdrop-flow, troubleshooting.
+
+## Commit
+- development: ee823c1
