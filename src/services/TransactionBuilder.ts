@@ -84,11 +84,12 @@ export interface UnsignedTransactionResponse {
   transaction?: string; // base64 serialized unsigned transaction
   metadata?: {
     mintAddress?: string;
-    mintKeypair?: string; // base64 serialized keypair для збереження (опційно)
     tokenAccountAddress?: string;
     metadataAddress?: string;
     estimatedFee: number;
     instructions: string[];
+    nonce?: string;
+    expiresAt?: string;
   };
   error?: string;
 }
@@ -168,7 +169,7 @@ export class TransactionBuilderService {
       }
 
       // Blockhash/fee payer
-      const { blockhash } = await this.connection.getLatestBlockhash('confirmed');
+      const { blockhash, lastValidBlockHeight } = await this.connection.getLatestBlockhash('confirmed');
       transaction.recentBlockhash = blockhash;
       transaction.feePayer = recipientWallet; // отримувач як платник комісії у claim-флоу
 
@@ -179,6 +180,9 @@ export class TransactionBuilderService {
         transaction.compileMessage(),
         'confirmed'
       );
+
+      const nonce = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      const expiresAt = new Date(Date.now() + 2 * 60 * 1000).toISOString();
 
       return {
         success: true,
@@ -191,7 +195,9 @@ export class TransactionBuilderService {
           instructions: [
             'Ensure recipient associated token account',
             sourceTokenAccount && authorityPublicKey ? 'TransferChecked' : 'No transfer (treasury not configured)'
-          ]
+          ],
+          nonce,
+          expiresAt
         }
       };
     } catch (error) {
@@ -318,6 +324,9 @@ export class TransactionBuilderService {
         'confirmed'
       );
 
+      const nonce = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+
       Logger.info('Unsigned token transaction created', {
         mintAddress: mintPublicKey.toString(),
         tokenAccount: tokenAccountAddress.toString(),
@@ -330,7 +339,6 @@ export class TransactionBuilderService {
         transaction: serializedTransaction.toString('base64'),
         metadata: {
           mintAddress: mintPublicKey.toString(),
-          mintKeypair: Buffer.from(mintKeypair.secretKey).toString('base64'),
           tokenAccountAddress: tokenAccountAddress.toString(),
           metadataAddress: metadataAddress.toString(),
           estimatedFee: estimatedFee?.value || 0,
@@ -340,7 +348,9 @@ export class TransactionBuilderService {
             'Create Token Account', 
             'Mint Initial Supply',
             'Revoke Mint Authority'
-          ]
+          ],
+          nonce,
+          expiresAt
         }
       };
 

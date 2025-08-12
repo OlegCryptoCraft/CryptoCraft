@@ -17,6 +17,10 @@ jest.mock('../src/utils/logger', () => ({
 // Load test environment variables
 dotenv.config({ path: '.env.test' });
 
+// Defaults for test mode if not provided
+process.env.AUTH_TEST_MODE = process.env.AUTH_TEST_MODE || 'true';
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_jwt_secret_please_change';
+
 // Set test environment
 process.env.NODE_ENV = 'test';
 process.env.LOG_LEVEL = 'error';

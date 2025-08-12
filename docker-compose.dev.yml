@@ -18,6 +18,9 @@ services:
       - REDIS_URL=redis://redis:6379
       - SOLANA_RPC_URL=https://api.devnet.solana.com
       - JWT_SECRET=dev_jwt_secret_change_in_production
+      - AUTH_TEST_MODE=true
+      - AIRDROP_TREASURY_TOKEN_ACCOUNT=${AIRDROP_TREASURY_TOKEN_ACCOUNT:-CHANGE_ME_TREASURY_ATA}
+      - AIRDROP_TREASURY_AUTHORITY_PUBKEY=${AIRDROP_TREASURY_AUTHORITY_PUBKEY:-CHANGE_ME_AUTHORITY_PUBKEY}
       - RATE_LIMIT_RPM=100
       - LOG_LEVEL=debug
       - CORS_ORIGIN=http://localhost:3000
@@ -53,7 +56,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql
     ports:
-      - "5432:5432"  # Expose for external access
+      - "5433:5432"  # Expose for external access (changed to avoid host port conflict)
     networks:
       - cryptocraft-network
     restart: unless-stopped

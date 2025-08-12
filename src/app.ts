@@ -8,6 +8,7 @@ import cors from 'cors';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
 import { ApolloServer, ExpressContext } from 'apollo-server-express';
+import { ApolloServerPluginLandingPageGraphQLPlayground } from 'apollo-server-core';
 import { createServer } from 'http';
 import rateLimit from 'express-rate-limit';
 
@@ -170,6 +171,10 @@ class CryptoCraftServer {
       this.apolloServer = new ApolloServer<ExpressContext>({
         typeDefs,
         resolvers,
+        introspection: process.env.NODE_ENV !== 'production',
+        plugins: process.env.NODE_ENV !== 'production' 
+          ? [ApolloServerPluginLandingPageGraphQLPlayground({ settings: { 'request.credentials': 'include' } })]
+          : [],
         context: async ({ req }): Promise<Context> => {
           const request = req as Request;
           return {
@@ -195,6 +200,9 @@ class CryptoCraftServer {
   }
 
   private setupRestRoutes(): void {
+    // Root redirect to API info for better DX
+    this.app.get('/', (req, res) => res.redirect('/api'));
+
     // API info endpoint
     this.app.get('/api', (req, res) => {
       res.json({

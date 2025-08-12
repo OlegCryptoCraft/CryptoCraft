@@ -1,0 +1,41 @@
+# Session Log — 2025-08-12
+
+Time: 2025-08-12T00:00:00Z (session start)
+
+## What I read
+- `docs/` project docs and previous session log
+- Key code: `src/app.ts`, `src/api/graphql/{schema.ts,resolvers.ts}`, `src/api/routes/{authRoutes.ts,airdropRoutes.ts}`
+- Tests: `tests/auth.test.ts`, `tests/setup.ts`
+- Env: `docker-compose.dev.yml`
+
+## Findings (state at start)
+- Auth bug fixed: `/api/auth/register` now calls `validateUserRegistration({ walletAddress, username, email })`, unblocking registration validation.
+- Tests updated: broader auth flow coverage; test setup loads `.env.test`, sets `AUTH_TEST_MODE`, `JWT_SECRET` defaults.
+- GraphQL wired: `src/app.ts` uses imported `typeDefs`/`resolvers` and injects context with `user`, `blockchainManager`, `prisma`, `authService`.
+- Airdrops REST: kept `GET /api/airdrops` 501 placeholder but it does not intercept sub-routes; `airdropRoutes` mounted and operational.
+- Dev compose: simplified stack without nginx; healthchecks for API, Postgres, Redis; Postgres exposed on host `5433`.
+
+## Pending / Next
+1) Implement real unsigned SPL transfer generation in `AirdropService.claimAirdrop` and queue processor (uses `TransactionBuilderService`).
+2) Expand GraphQL stats (e.g., transactions, volume) once Transaction model is added.
+3) Run full integration tests for REST/GraphQL airdrop flows after implementing unsigned tx.
+
+Status: Context refreshed; ready to proceed from the airdrop unsigned transaction implementation.
+
+## Design decisions (security-first Solana UX)
+- Server builds unsigned transactions only; signing always on frontend.
+- Token creation: client generates `mintPublicKey`; API composes tx using provided pubkeys (no server keypairs, no partialSign, no secret material in metadata).
+- Airdrop claims: target Merkle Distributor-style program so recipient signs solo; backend serves proofs. Interim (if needed) supports unsigned `transferChecked` that requires treasury authority signature (not recommended without a program/HSM).
+- Instruction allowlist: only `spl-token`/ATA/system instructions from vetted factories; strict schema validation for inputs.
+- TTL/expiry: include recent blockhash and short-lived `expiresAt` in metadata to reduce replay window.
+- Observability: structured logs for tx builds (no sensitive data), queue metrics exposed via `/api/airdrops/queue-stats`.
+
+## Security hardening update
+- Removed `mintKeypair` from unsigned tx metadata output to avoid leaking any secret material.
+- Ready to execute token creation flow end-to-end (unsigned on backend, sign on frontend, submit, then save metadata).
+
+## Tooling update
+- Simplified `Makefile` до базових команд: `install`, `dev`, `dev-logs`, `dev-stop`, `dev-restart`, `test`, `build`, `lint`, `type-check`, `db-migrate`, `db-seed`, `clean`.
+
+## Frontend guides
+- Додано `docs/frontend_client/` з інструкціями для React: налаштування клієнта, auth-flow, token-flow, airdrop-flow, troubleshooting.

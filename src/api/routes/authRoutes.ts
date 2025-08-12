@@ -95,7 +95,8 @@ router.post('/register', async (req: Request, res: Response) => {
     // Валідація додаткових полів
     if (username || email) {
       try {
-        validateUserRegistration({ username, email });
+        // Ensure walletAddress participates in validation per schema requirements
+        validateUserRegistration({ walletAddress, username, email });
       } catch (validationError) {
         return res.status(400).json({
           error: 'Validation failed',

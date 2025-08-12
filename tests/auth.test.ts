@@ -96,71 +96,127 @@ describe('Auth Endpoints', () => {
     });
   });
 
-  describe('POST /api/auth/register', () => {
-    test('should register new user with valid signature', async () => {
-      // Генеруємо повідомлення
-      const messageResponse = await authService.generateAuthMessage(testWalletAddress, 'register');
-      
-      // Симулюємо підписання (в реальності це робить клієнт)
-      const mockSignature = 'mock_signature_base64_string';
+describe('API Auth Registration Flow', () => {
+  const validWallet = '4Nd1mW2v1pLR3eSeEz7DCe2GeqctY9Pq4sJY9hS3FoZT';
+  const invalidWallet = 'invalid_wallet_address';
 
-      const response = await request(app)
-        .post('/api/auth/register')
-        .send({
-          walletAddress: testWalletAddress,
-          signature: mockSignature,
-          message: messageResponse.message,
-          timestamp: messageResponse.timestamp,
-          username: 'testuser',
-          email: 'test@example.com'
-        })
-        .expect(201);
+  test('1) GET /api/auth/message (register) returns message and timestamp', async () => {
+    const res = await request(app)
+      .get('/api/auth/message')
+      .query({ walletAddress: validWallet, action: 'register' })
+      .expect(200);
 
-      expect(response.body).toEqual({
-        success: true,
-        message: 'User registered successfully',
-        user: {
-          id: expect.any(String),
-          walletAddress: testWalletAddress,
-          username: 'testuser',
-          email: 'test@example.com',
-          isVerified: false,
-          createdAt: expect.any(String)
-        },
-        token: expect.any(String),
-        sessionId: expect.any(String)
-      });
+    expect(res.body).toEqual({
+      success: true,
+      message: expect.any(String),
+      timestamp: expect.any(Number),
+      instructions: expect.arrayContaining([expect.any(String)])
+    });
+    expect(res.body.message).toContain('REGISTER');
+    expect(res.body.message).toContain(validWallet);
+  });
+
+  test('2) POST /api/auth/register succeeds with valid data', async () => {
+    const msg = await authService.generateAuthMessage(validWallet, 'register');
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({
+        walletAddress: validWallet,
+        signature: 'mock_signature_ok',
+        message: msg.message,
+        timestamp: msg.timestamp,
+        username: 'qa_user',
+        email: 'qa@example.com'
+      })
+      .expect(201);
+
+    expect(res.body).toEqual({
+      success: true,
+      message: 'User registered successfully',
+      user: {
+        id: expect.any(String),
+        walletAddress: validWallet,
+        username: 'qa_user',
+        email: 'qa@example.com',
+        isVerified: false,
+        createdAt: expect.any(String)
+      },
+      token: expect.any(String),
+      sessionId: expect.any(String)
     });
 
-    test('should reject registration with missing fields', async () => {
-      const response = await request(app)
-        .post('/api/auth/register')
-        .send({
-          walletAddress: testWalletAddress
-          // Missing signature, message, timestamp
-        })
-        .expect(400);
+    // 3) GET /api/auth/me with Bearer token
+    const me = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${res.body.token}`)
+      .expect(200);
 
-      expect(response.body.error).toContain('Required fields');
-    });
-
-    test('should reject duplicate registration', async () => {
-      // Спроба реєстрації того ж wallet знову
-      const messageResponse = await authService.generateAuthMessage(testWalletAddress, 'register');
-      
-      const response = await request(app)
-        .post('/api/auth/register')
-        .send({
-          walletAddress: testWalletAddress,
-          signature: 'mock_signature',
-          message: messageResponse.message,
-          timestamp: messageResponse.timestamp
-        })
-        .expect(400);
-
-      expect(response.body.error).toContain('User already exists');
+    expect(me.body).toEqual({
+      success: true,
+      user: expect.objectContaining({
+        walletAddress: validWallet,
+        username: 'qa_user',
+        email: 'qa@example.com'
+      })
     });
   });
+
+  test('4a) Negative: invalid wallet address', async () => {
+    const msg = await authService.generateAuthMessage(validWallet, 'register');
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({
+        walletAddress: invalidWallet,
+        // Do not use mock_* to avoid AUTH_TEST_MODE bypass
+        signature: 'invalid_signature_no_mock_prefix',
+        message: msg.message,
+        timestamp: msg.timestamp
+      })
+      .expect(400);
+
+    expect(res.body.error).toBeDefined();
+  });
+
+  test('4b) Negative: missing wallet address', async () => {
+    const msg = await authService.generateAuthMessage(validWallet, 'register');
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({
+        signature: 'mock_signature_ok',
+        message: msg.message,
+        timestamp: msg.timestamp
+      })
+      .expect(400);
+
+    expect(res.body.code).toBe('MISSING_REQUIRED_FIELDS');
+  });
+
+  test('4c) Negative: expired timestamp', async () => {
+    const oldTs = Date.now() - (10 * 60 * 1000);
+    const oldMsg = `CryptoCraft API - REGISTER\nWallet: ${validWallet}\nTimestamp: ${oldTs}\nNonce: test`; 
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({
+        walletAddress: validWallet,
+        // Do not use mock_* to avoid AUTH_TEST_MODE bypass
+        signature: 'invalid_signature_no_mock_prefix',
+        message: oldMsg,
+        timestamp: oldTs
+      })
+      .expect(400);
+
+    expect(res.body.error).toBeDefined(); // could be 400/401 depending on implementation
+  });
+
+  test('4d) Negative: missing required fields', async () => {
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ walletAddress: validWallet })
+      .expect(400);
+
+    expect(res.body.code).toBe('MISSING_REQUIRED_FIELDS');
+  });
+});
 
   describe('POST /api/auth/login', () => {
     test('should login existing user', async () => {

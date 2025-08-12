@@ -53,6 +53,8 @@ export interface ClaimAirdropResponse {
     amount: string;
     estimatedFee: number;
     instructions: string[];
+    nonce?: string;
+    expiresAt?: string;
   };
   error?: string;
 }
@@ -255,14 +257,18 @@ export class AirdropService {
         };
       }
 
-      // Створюємо unsigned транзакцію для SPL transfer через TransactionBuilderService
+      // Витягаємо джерело токенів казначейства з конфігурації
+      const sourceTokenAccountEnv = process.env.AIRDROP_TREASURY_TOKEN_ACCOUNT;
+      const authorityPubkeyEnv = process.env.AIRDROP_TREASURY_AUTHORITY_PUBKEY;
+
       const unsignedTx = await this.transactionBuilder.createTokenTransferTransaction({
-        fromPublicKey: campaign.token.mintAddress, // Placeholder: requires treasury/source account
-        toPublicKey: userWalletAddress,
         mintAddress: campaign.token.mintAddress,
+        sourceTokenAccount: sourceTokenAccountEnv,
+        authorityPublicKey: authorityPubkeyEnv,
+        toPublicKey: userWalletAddress,
         amount: recipient.amount.toString(),
         decimals: campaign.token.decimals
-      } as any);
+      });
 
       Logger.info('Airdrop claim initiated', {
         campaignId,
@@ -284,7 +290,9 @@ export class AirdropService {
           estimatedFee: unsignedTx.metadata?.estimatedFee || 0,
           instructions: unsignedTx.metadata?.instructions || [
             'Transfer SPL tokens from campaign treasury to recipient'
-          ]
+          ],
+          nonce: unsignedTx.metadata?.nonce,
+          expiresAt: unsignedTx.metadata?.expiresAt
         }
       };
 
@@ -409,7 +417,8 @@ export class AirdropService {
       try {
         const unsigned = await this.transactionBuilder.createTokenTransferTransaction({
           mintAddress: tokenMintAddress,
-          // NOTE: sourceTokenAccount/authorityPublicKey should be configured for real treasury transfers
+          sourceTokenAccount: process.env.AIRDROP_TREASURY_TOKEN_ACCOUNT,
+          authorityPublicKey: process.env.AIRDROP_TREASURY_AUTHORITY_PUBKEY,
           toPublicKey: recipientWalletAddress,
           amount,
           decimals: 9

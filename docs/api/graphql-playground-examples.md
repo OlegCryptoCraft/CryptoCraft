@@ -16,15 +16,16 @@ Headers: {
 }
 ```
 
-### 2. Включення Introspection
-```typescript
-// В src/app.ts - вже налаштовано
-const server = new ApolloServer({
+### 2. Включення Introspection / Playground (dev)
+У дев-режимі ввімкнено інспекцію схеми та GraphQL Playground.
+```ts
+// src/app.ts — вже налаштовано
+new ApolloServer({
   typeDefs,
   resolvers,
-  introspection: true, // ✅ Enabled
-  plugins: [ApolloServerPluginLandingPageLocalDefault({ embed: true })]
-});
+  introspection: process.env.NODE_ENV !== 'production',
+  plugins: process.env.NODE_ENV !== 'production' ? [ApolloServerPluginLandingPageGraphQLPlayground(...)] : []
+})
 ```
 
 ---
@@ -83,7 +84,7 @@ query HealthCheck {
 
 ---
 
-## 🔐 Користувацькі запити (Need Implementation)
+## 🔐 Користувацькі запити (Working)
 
 ### 3. Current User Info
 ```graphql
@@ -148,7 +149,7 @@ query MyTokens($first: Int = 10) {
 
 ---
 
-## 💰 Token Management (Need Implementation)
+## 💰 Token Management (Working)
 
 ### 5. Create Token Transaction
 ```graphql
@@ -179,10 +180,10 @@ mutation CreateToken($input: CreateTokenInput!) {
 }
 ```
 
-### 6. Token by Address
+### 6. Token by Mint
 ```graphql
 query TokenDetails($mintAddress: String!) {
-  tokenByMintAddress(mintAddress: $mintAddress) {
+  tokenByMint(mintAddress: $mintAddress) {
     id
     name
     symbol
@@ -211,27 +212,11 @@ query TokenDetails($mintAddress: String!) {
 
 ---
 
-## 🎁 Airdrop Queries (Need Implementation)
+## 🎁 Airdrop Queries
 
-### 7. My Airdrop Campaigns
-```graphql
-query MyAirdropCampaigns {
-  myAirdropCampaigns {
-    id
-    name
-    description
-    status
-    totalAmount
-    recipientsCount
-    token {
-      name
-      symbol
-    }
-    createdAt
-    completedAt
-  }
-}
-```
+Наразі GraphQL-ендпоінти для airdrop частково в роботі. Для claim у REST доступні:
+- GET `/api/airdrops/available`
+- POST `/api/airdrops/claim/:campaignId`
 
 ### 8. Available Airdrops
 ```graphql
@@ -251,46 +236,11 @@ query AvailableAirdrops {
 }
 ```
 
-### 9. Create Airdrop Campaign
-```graphql
-mutation CreateAirdropCampaign($input: CreateAirdropInput!) {
-  createAirdropCampaign(input: $input) {
-    id
-    name
-    status
-    totalAmount
-    recipientsCount
-    scheduledAt
-  }
-}
-```
-
-**Variables:**
-```json
-{
-  "input": {
-    "name": "Test Airdrop Campaign",
-    "description": "Testing airdrop functionality",
-    "tokenId": "TOKEN_UUID_HERE",
-    "totalAmount": 10000,
-    "recipients": [
-      {
-        "address": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
-        "amount": 100
-      },
-      {
-        "address": "ANOTHER_WALLET_ADDRESS",
-        "amount": 200
-      }
-    ],
-    "scheduledAt": "2025-01-10T10:00:00Z"
-  }
-}
-```
+Створення кампанії доступне через REST: `POST /api/airdrops/campaigns` (з JWT).
 
 ---
 
-## 📊 Analytics & Statistics (Need Implementation)
+## 📊 Analytics & Statistics (Partial)
 
 ### 10. Platform Statistics
 ```graphql
@@ -312,25 +262,13 @@ query PlatformStats {
 }
 ```
 
-### 11. User Statistics
-```graphql
-query MyStats {
-  userStats {
-    tokensCreated
-    airdropsCreated
-    airdropsReceived
-    totalVolume
-    firstTokenDate
-    lastActivity
-  }
-}
-```
+User statistics — в плані. Наразі доступні базові лічильники через `platformStats`.
 
 ---
 
 ## 🔍 Search & Discovery (Future)
 
-### 12. Search Tokens
+### 12. Search Tokens (Future)
 ```graphql
 query SearchTokens($query: String!, $filters: TokenFilterInput) {
   searchTokens(query: $query, filters: $filters) {
@@ -362,7 +300,7 @@ query SearchTokens($query: String!, $filters: TokenFilterInput) {
 }
 ```
 
-### 13. Trending Tokens
+### 13. Trending Tokens (Working: simple)
 ```graphql
 query TrendingTokens($timeframe: Timeframe = WEEK) {
   trendingTokens(timeframe: $timeframe) {

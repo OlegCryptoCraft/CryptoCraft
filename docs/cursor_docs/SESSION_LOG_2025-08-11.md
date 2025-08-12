@@ -21,3 +21,19 @@ Time: 2025-08-11T00:00:00Z (local session refresh)
 
 Status: Read docs and code, captured blockers and immediate actions. Ready to proceed with wiring GraphQL and fixing REST interception next.
 
+## QA Session Start — 2025-08-11T00:00:00Z
+- Initialized QA workflow: environment prep via Docker Compose, smoke checks for REST/GraphQL
+- Target endpoints to verify: `/health`, `/api`, `/api/blockchain/status`, `/graphql { hello, healthCheck }`
+- Notes: Using `docker-compose.dev.yml`; expects Postgres/Redis healthy; `SOLANA_RPC_URL` set to devnet
+
+## QA Notes — Environment & Smoke
+- Docker dev stack up; Postgres mapped to host `5433` to avoid conflict
+- Health OK; REST `/api`, `/api/blockchain/status` OK; GraphQL `{ hello, healthCheck }` OK
+
+## Issue Found — Auth Registration validation
+- Endpoint: `POST /api/auth/register`
+- Steps: send valid Solana `walletAddress`, plausible `signature/message/timestamp`, optional `username/email`
+- Actual: 400 `Validation failed` with details `User registration validation failed`
+- Expected: 201 with `user`, `token`, `sessionId`
+- Finding: In `src/api/routes/authRoutes.ts` the call `validateUserRegistration({ username, email })` omits required `walletAddress`, causing Joi to fail
+- Suggestion: Pass `walletAddress` to validation or validate optional fields separately
