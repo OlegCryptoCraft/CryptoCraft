@@ -37,7 +37,7 @@ Status: Context refreshed; ready to proceed from the airdrop unsigned transactio
 ## Tooling update
 - Simplified `Makefile` до базових команд: `install`, `dev`, `dev-logs`, `dev-stop`, `dev-restart`, `test`, `build`, `lint`, `type-check`, `db-migrate`, `db-seed`, `clean`.
 
-## Repo restructure — API moved under `crypto-craft-api/`
+за мене## Repo restructure — API moved under `crypto-craft-api/`
 
 - All server files were relocated into `CryptoCraft/crypto-craft-api` to free root for the upcoming frontend app.
 - TypeScript path aliases preserved in `tsconfig.json` (`@/*`).
@@ -51,10 +51,15 @@ Status: Context refreshed; ready to proceed from the airdrop unsigned transactio
 
 ## Build status (post-move)
 
-- Current Node: v23.11.0 (from CLI). Jest 30 requires ^18.14, ^20, ^22, or >=24. v23 is not supported.
-- `npm ci` blocked by EBADENGINE. Action required before build/tests:
-  - Switch Node to 24.x (recommended) or 22.x/20.x.
-  - Re-run: `npm i` → `npm run build` → `npm test`.
+- Local Node: v23.11.0 is unsupported by Jest 30 (requires ^18.14, ^20, ^22, or >=24).
+- `npm ci` blocked by EBADENGINE locally.
+- Docker now uses Node 24 (updated Dockerfiles), so dev/prod builds will run inside containers regardless of local Node.
+
+## Next steps (ops)
+
+- Local (optional): install Node 24 via `nvm` or Volta if you want to run outside Docker.
+- Docker dev: `make dev` then `make dev-logs` to verify health at `http://localhost:4000/health`.
+- Tests in container: `docker-compose -f docker-compose.dev.yml exec api npm test`.
 
 ## Frontend guides
 - Додано `docs/frontend_client/` з інструкціями для React: налаштування клієнта, auth-flow, token-flow, airdrop-flow, troubleshooting.

@@ -59,6 +59,7 @@
     "winston": "^3.17.0"
   },
   "devDependencies": {
+    "husky": "^9.0.0",
     "@jest/globals": "^30.0.5",
     "@types/bcryptjs": "^3.0.0",
     "@types/cors": "^2.8.19",
